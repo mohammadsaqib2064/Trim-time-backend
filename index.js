@@ -46,10 +46,11 @@ app.use(express.json())
 app.use(cookieParser())
 
 const COOKIE_NAME = 'trimtime_token'
+const isProduction = process.env.NODE_ENV === 'production'
 const COOKIE_OPTS = {
   httpOnly: true,
-  sameSite: 'lax',
-  secure: process.env.NODE_ENV === 'production',
+  sameSite: isProduction ? 'none' : 'lax',
+  secure: isProduction,
   path: '/',
   maxAge: 7 * 24 * 60 * 60 * 1000,
 }
