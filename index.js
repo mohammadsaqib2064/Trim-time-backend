@@ -17,7 +17,7 @@ dotenv.config({ path: path.join(__dirname, '.env') })
 const PORT = Number(process.env.PORT) || 3001
 const MONGODB_URI = process.env.MONGODB_URI
 const JWT_SECRET = process.env.JWT_SECRET
-const SKIP_MONGO = process.env.SKIP_MONGO === 'true' // no Atlas: admin / admin123 only
+const SKIP_MONGO = process.env.SKIP_MONGO === 'true'
 
 let devAdminPasswordHash = null
 
@@ -36,12 +36,23 @@ if (!SKIP_MONGO && !MONGODB_URI) {
 }
 
 const app = express()
+
+const corsOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean)
+
 app.use(
   cors({
-    origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+    origin:
+      corsOrigins.length <= 1
+        ? corsOrigins[0] || 'http://localhost:5173'
+        : corsOrigins,
     credentials: true,
   }),
 )
+
+console.log('[trimtime-api] CORS allowed origin(s):', corsOrigins.join(', ') || 'http://localhost:5173')
 app.use(express.json())
 app.use(cookieParser())
 
@@ -138,7 +149,10 @@ app.get('/api/auth/me', (req, res) => {
 async function start() {
   if (SKIP_MONGO) {
     console.warn(
-      '[trimtime-api] SKIP_MONGO=true — login is in-memory only (admin / admin123). For Atlas: set MONGODB_URI and SKIP_MONGO=false.',
+      '[trimtime-api] SKIP_MONGO=true — login is in-memory only (default seed user in this file). For Atlas: set MONGODB_URI and SKIP_MONGO=false.',
+    )
+    console.warn(
+      '[trimtime-api] SKIP_MONGO=true — /api/services, /api/appointments, and other shop routes are NOT registered (MongoDB required).',
     )
     devAdminPasswordHash = await bcrypt.hash('admin123', 12)
   } else {
